@@ -1,0 +1,163 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+    --ink:        #10142c;
+    --ink-soft:   #454a6b;
+    --bg:         #f3f4f9;
+    --surface:    #ffffff;
+    --line:       #e4e6f0;
+    --accent:     #1fb6a8;
+    --accent-dark:#12857a;
+    --danger:     #d64550;
+    --danger-dark:#b23540;
+    --radius:     12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    margin: 0;
+    color: var(--ink);
+    line-height: 1.6;
+}
+
+h1, h2, h3 {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+/* ── Nav ─────────────────────────────────────────────── */
+nav {
+    background: var(--ink);
+    padding: 18px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nav-links a {
+    color: #d7d9ec;
+    text-decoration: none;
+    margin-inline-end: 24px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.15s ease;
+}
+
+.nav-links a.brand {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    color: #fff;
+    font-size: 16px;
+}
+
+.nav-links a:not(.brand):hover { color: var(--accent); }
+
+.logout-link {
+    color: #9096b8;
+    text-decoration: none;
+    font-size: 13px;
+}
+.logout-link:hover { color: #fff; }
+
+/* ── Layout ──────────────────────────────────────────── */
+.container {
+    max-width: 820px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 20px;
+}
+
+.card-auth {
+    max-width: 380px;
+    margin: 80px auto;
+}
+
+.card-auth h2 {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+/* ── Flash messages ──────────────────────────────────── */
+.flash {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    border-inline-start: 3px solid transparent;
+}
+.flash.success { background: #e4f9f2; color: var(--accent-dark); border-color: var(--accent); }
+.flash.error   { background: #fbeaec; color: var(--danger-dark);  border-color: var(--danger); }
+
+/* ── Forms ───────────────────────────────────────────── */
+input, textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--ink);
+}
+
+input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface);
+}
+
+/* ── Buttons ─────────────────────────────────────────── */
+button {
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+button:hover { background: #262c52; }
+button:active { transform: translateY(1px); }
+
+button.primary { background: var(--accent); }
+button.primary:hover { background: var(--accent-dark); }
+
+button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+button.danger:hover { background: var(--danger); color: #fff; }
+
+button.full { width: 100%; }
+
+/* ── Service item ────────────────────────────────────── */
+.service-item {
+    border-top: 1px solid var(--line);
+    padding: 18px 0;
+}
+.service-item:first-of-type { border-top: none; padding-top: 4px; }
+
+.service-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.empty-state {
+    color: var(--ink-soft);
+    font-size: 14px;
+    padding: 12px 0;
+}

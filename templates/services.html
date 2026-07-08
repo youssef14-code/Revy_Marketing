@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>إضافة خدمة جديدة</h2>
+    <form method="POST" action="{{ url_for('dashboard.services') }}">
+        <input type="text" name="name" placeholder="اسم الخدمة" required>
+        <textarea name="description" placeholder="الوصف" rows="3" required></textarea>
+        <button type="submit" class="primary">إضافة</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>الخدمات الحالية</h2>
+
+    {% if not services %}
+        <p class="empty-state">لا توجد خدمات مضافة بعد.</p>
+    {% endif %}
+
+    {% for service in services %}
+    <div class="service-item">
+        <form method="POST" action="{{ url_for('dashboard.edit_service', service_id=service.id) }}">
+            <input type="text" name="name" value="{{ service.name }}" required>
+            <textarea name="description" rows="2" required>{{ service.description }}</textarea>
+            <button type="submit">حفظ التعديل</button>
+        </form>
+        <form method="POST" action="{{ url_for('dashboard.delete_service', service_id=service.id) }}"
+              data-confirm="متأكد إنك عايز تحذف الخدمة دي؟">
+            <div class="service-actions">
+                <button type="submit" class="danger">حذف</button>
+            </div>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
