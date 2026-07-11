@@ -3,6 +3,15 @@
 
 {% block content %}
 <div class="card">
+    <h2>تعديل بيانات Revy AI</h2>
+    <form method="POST" action="{{ url_for('dashboard.about') }}">
+        <input type="text" name="title" value="{{ title }}" placeholder="العنوان" required>
+        <textarea name="about_text" rows="5" placeholder="الوصف" required>{{ about_text }}</textarea>
+        <button type="submit" class="primary">حفظ</button>
+    </form>
+</div>
+
+<div class="card">
     <h1>{{ title }}</h1>
     <p>{{ about_text }}</p>
 </div>

@@ -29,3 +29,12 @@ class BookingService:
         except Exception:
             db.session.rollback()
             raise
+    
+    @staticmethod
+    def get_latest_booking(sender_id: str):
+     return (
+        db.session.query(Booking)
+        .filter_by(sender_id=sender_id)
+        .order_by(Booking.created_at.desc())
+        .first()
+    )    

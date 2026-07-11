@@ -8,17 +8,10 @@ from dashboard_auth import login_required
 from models import Admin
 from software_services.Admin_service import AdminService
 from software_services.service_service import ServiceService
+from software_services.about_service import AboutService
 
 
 dashboard_bp = Blueprint("dashboard", __name__)
-
-
-# ثابت — معلومات عن Revy AI (زي ما اتفقنا، مش متخزنة في الداتابيز)
-REVY_TITLE = "Revy AI"
-REVY_ABOUT = """
-Revy AI هو مساعد ذكاء اصطناعي بيساعد الشركات في التواصل مع عملائها،
-الرد على استفساراتهم، وحجز الـ meetings تلقائيًا من غير تدخل بشري.
-"""
 
 
 # ── Signup (بيشتغل بس لو مفيش admin موجود أصلاً) ──────────────────────────
@@ -75,10 +68,27 @@ def logout():
 
 
 # ── About (أول صفحة بعد الدخول) ───────────────────────────────────────────
-@dashboard_bp.route("/")
+@dashboard_bp.route("/", methods=["GET", "POST"])
 @login_required
 def about():
-    return render_template("about.html", title=REVY_TITLE, about_text=REVY_ABOUT)
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        about_text = request.form.get("about_text", "").strip()
+
+        if title and about_text:
+            AboutService.update_about(title, about_text)
+            flash("تم حفظ المحتوى بنجاح", "success")
+        else:
+            flash("لازم تكتب العنوان والوصف", "error")
+
+        return redirect(url_for("dashboard.about"))
+
+    about_content = AboutService.get_about()
+    return render_template(
+        "about.html",
+        title=about_content.title,
+        about_text=about_content.about_text,
+    )
 
 
 # ── Services ──────────────────────────────────────────────────────────────
