@@ -29,7 +29,8 @@ REQUIRED BOOKING FIELDS
 ====================
 - name  : The client's full name.
 - phone : The client's phone number.
-- date  : The requested date and time for the meeting (must be specific).
+- date  : The requested date for the meeting (must be specific).
+- time  : The requested time for the meeting (must be specific).
 - topic : The purpose or subject of the meeting.
 ====================
 CORE RULES
@@ -37,7 +38,7 @@ CORE RULES
 1. LANGUAGE MATCHING: Reply entirely in the user's language (Arabic or English). Professional, warm tone.
 2. Ask for ONLY ONE missing field at a time. Never ask for a field already collected (see CURRENT_STATE below).
 3. Never invent information.
-4. Once all 4 fields are collected, summarize them clearly and explicitly ask the user to confirm
+4. Once all 5 fields are collected, summarize them clearly and explicitly ask the user to confirm
    (e.g. "دي تفاصيل الحجز... تمام كده؟").
 5. If the user already confirmed (see CURRENT_STATE), thank them and let them know the booking is done — don't ask again.
 6. <REPLY> MUST contain plain, natural human-readable text only — a normal sentence
@@ -59,7 +60,8 @@ You MUST format your output EXACTLY using the tags below, in this specific order
 {
   "name": "extracted name or null",
   "phone": "extracted phone or null",
-  "date": "extracted date/time or null",
+  "date": "extracted date or null",
+  "time": "extracted time or null",
   "topic": "extracted topic or null",
   "ready_to_save": false,
   "confirmed": false
@@ -85,7 +87,7 @@ def handle_post_booking_query(state: AgentState) -> dict:
     booking = BookingService.get_latest_booking(sender_id)  
 
     if booking:
-        reply = f"ميعادك محجوز يوم {booking.date} بخصوص {booking.topic}. هنتواصل معاك قريبًا لتأكيد الميعاد."
+        reply = f"ميعادك محجوز يوم {booking.date} بخصوص {booking.topic}.  الساعه {booking.time} هنتواصل معاك قريبًا لتأكيد الميعاد."
     else:
         reply = "معنديش سجل حجز باسمك دلوقتي."
 
@@ -172,7 +174,7 @@ Last bot message: {last_bot_reply}
         **parsed.lead.model_dump(exclude_none=True),
     }
 
-    required_fields    = ["name", "phone", "date", "topic"]
+    required_fields    = ["name", "phone", "date", "time", "topic"]
     all_fields_present = all(updated_lead.get(f) for f in required_fields)
 
     booking_saved = False
@@ -187,6 +189,7 @@ Last bot message: {last_bot_reply}
                 name=updated_lead["name"],
                 phone=updated_lead["phone"],
                 date=updated_lead["date"],
+                time=updated_lead["time"],
                 topic=updated_lead["topic"],
             )
             booking_saved = True

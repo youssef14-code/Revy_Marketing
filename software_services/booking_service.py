@@ -10,7 +10,7 @@ class BookingSaveResult(BaseModel):
 class BookingService:
 
     @staticmethod
-    def save_booking(sender_id, name, phone, date, topic) -> BookingSaveResult:
+    def save_booking(sender_id, name, phone, date, time, topic) -> BookingSaveResult:
         """
         Save a confirmed meeting booking to the database.
         Raises on failure — the caller (tool/node) is responsible for catching it.
@@ -21,6 +21,7 @@ class BookingService:
                 name=name,
                 phone=phone,
                 date=date,
+                time=time,
                 topic=topic,
             )
             db.session.add(booking)
@@ -38,3 +39,8 @@ class BookingService:
         .order_by(Booking.created_at.desc())
         .first()
     )    
+
+    @staticmethod
+    def get_all_bookings():
+     return Booking.query.order_by(Booking.created_at.desc()).all()
+    

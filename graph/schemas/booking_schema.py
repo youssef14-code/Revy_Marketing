@@ -10,6 +10,7 @@ class BookingLead(BaseModel):
     name:  Optional[str] = Field(None, description="Customer name")
     phone: Optional[str] = Field(None, description="Customer phone number")
     date:  Optional[str] = Field(None, description="Date/time required for the meeting")
+    time:  Optional[str] = Field(None, description="Time required for the meeting")
     topic: Optional[str] = Field(None, description="Subject or reason for the meeting")
 
 

@@ -9,6 +9,7 @@ from models import Admin
 from software_services.Admin_service import AdminService
 from software_services.service_service import ServiceService
 from software_services.about_service import AboutService
+from software_services.booking_service import BookingService
 
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -138,3 +139,10 @@ def delete_service(service_id):
         flash("الخدمة غير موجودة", "error")
 
     return redirect(url_for("dashboard.services"))
+
+
+@dashboard_bp.route("/bookings")
+@login_required
+def bookings():
+    all_bookings = BookingService.get_all_bookings()
+    return render_template("bookings.html", bookings=all_bookings)

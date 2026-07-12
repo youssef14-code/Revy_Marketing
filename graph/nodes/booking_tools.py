@@ -13,6 +13,7 @@ def save_booking_tool(
     name: str,
     phone: str,
     date: str,
+    time: str,
     topic: str,
 ) -> BookingSaveResult:
     """
@@ -27,5 +28,6 @@ def save_booking_tool(
         name=name,
         phone=phone,
         date=date,
+        time=time,
         topic=topic,
     )

@@ -6,6 +6,7 @@ import os
 import re
 from graph.state import AgentState
 from langchain_openai import ChatOpenAI
+from software_services.booking_service import BookingService
 from software_services.client_service import ClientService
 from software_services.service_service import ServiceService
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -91,11 +92,26 @@ def revy_info_node(state: AgentState) -> dict:
     services_text = "\n".join(
         f"- {s.name}: {s.description}" for s in services
     ) or " لا توجد خدمات مسجلة حاليًا"
+    latest_booking = BookingService.get_latest_booking(sender_id)
+    if latest_booking:
+        booking_text = (
+            f"الاسم: {latest_booking.name}\n"
+            f"الهاتف: {latest_booking.phone}\n"
+            f"التاريخ: {latest_booking.date}\n"
+            f"الوقت: {latest_booking.time}\n"
+            f"الموضوع: {latest_booking.topic}"
+        )
+    else:
+        booking_text = "لا يوجد أي حجز مسجل لهذا العميل حتى الآن."
     system_prompt = f"""
 {REVY_INFO_SYSTEM_PROMPT}
 
 
-
+====================
+CLIENT'S LATEST BOOKING
+====================
+{booking_text}
+ 
 ====================
 SERVICES
 ====================

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Bookings{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>الحجوزات</h2>
+
+    {% if not bookings %}
+        <p class="empty-state">لا توجد حجوزات حتى الآن.</p>
+    {% else %}
+        <table style="width:100%; border-collapse: collapse;">
+            <thead>
+                <tr style="text-align: right; border-bottom: 1px solid var(--line);">
+                    <th style="padding: 10px 8px;">الاسم</th>
+                    <th style="padding: 10px 8px;">الهاتف</th>
+                    <th style="padding: 10px 8px;">التاريخ</th>
+                    <th style="padding: 10px 8px;">الوقت</th>
+                    <th style="padding: 10px 8px;">الموضوع</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                <tr style="border-bottom: 1px solid var(--line);">
+                    <td style="padding: 10px 8px;">{{ booking.name }}</td>
+                    <td style="padding: 10px 8px;">{{ booking.phone }}</td>
+                    <td style="padding: 10px 8px;">{{ booking.date }}</td>
+                    <td style="padding: 10px 8px;">{{ booking.time }}</td>
+                    <td style="padding: 10px 8px;">{{ booking.topic }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}
