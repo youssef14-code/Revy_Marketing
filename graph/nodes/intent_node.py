@@ -8,42 +8,65 @@ from graph.state import AgentState
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
 from dotenv import load_dotenv
-
+from langchain_google_genai import ChatGoogleGenerativeAI
 load_dotenv()
 
-model = ChatOpenAI(
-    model="google/gemini-2.5-flash-lite-preview-09-2025",
+model = ChatGoogleGenerativeAI(
+    model="gemini-3.1-flash-lite",
     temperature=0,
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.getenv("OPENROUTER_API_KEY"),
-    max_tokens=1700
+    google_api_key=os.getenv("GEMINI_API_KEY"),
+    max_output_tokens=1700
 )
 
 INTENT_SYSTEM_PROMPT = """
-You are an expert intent recognition agent for Revy AI. Your job is to classify the user's latest message into exactly ONE category.
+You are the central Intent Classification Engine for Revy AI. Your sole purpose is to analyze the user's latest message in the context of the ongoing conversation and classify it into exactly ONE category to route them to the correct sub-agent.
 
 ====================
-CATEGORIES
+INTENT CATEGORIES
 ====================
-- booking    : User wants to book a meeting, reschedule, cancel, OR is providing answers to booking questions (name, phone, date, topic, confirmation).
-- revy_info  : User is asking general questions about Revy AI, its services, pricing, or any general inquiry that is not related to booking a meeting.
+1. booking : 
+   - The user explicitly wants to book, reschedule, or cancel a meeting.
+   - The user is providing details for an active booking flow (e.g., sending a name, phone number, date, or topic).
+   - The user is responding to a booking confirmation.
+
+2. revy_info : 
+   - The user is asking general questions about Revy AI, our services, mission, or capabilities.
+   - Any general inquiry or greeting that is NOT part of a meeting booking process.
 
 ====================
-CRITICAL ROUTING RULES (ORDER OF PRIORITY)
+CRITICAL ROUTING RULES
 ====================
-1. CONTEXT AWARENESS FOR SHORT REPLIES:
-   If the user's message is a short confirmation or generic reply (e.g., "اه", "تمام", "ok", "yes", "لا") or similar:
-   - If the last_bot_message was asking for a booking detail or confirmation -> classify as 'booking'.
+1. MULTILINGUAL CONTEXT AWARENESS: You must accurately interpret short replies in both Arabic (e.g., "اه", "تمام", "ماشي", "لا", "بكرة") and English (e.g., "yes", "ok", "sure", "no", "tomorrow").
+2. CONTEXTUAL RESOLUTION: If the user's message is a short, generic, or ambiguous reply, you MUST evaluate the `last_bot_message`:
+   - If the bot was asking for a booking detail or confirming a booking -> Classify as `booking`.
+   - If the bot was asking a general question or providing company info -> Classify as `revy_info`.
+3. ACTIVE FLOW BIAS: If the conversation summary indicates an ongoing, incomplete booking process, lean heavily toward `booking` for any ambiguous inputs until the booking is finished, cancelled, or the user explicitly changes the subject.
+4. ABSOLUTE SILENCE: You are a backend router, not a chatbot. Do not write any greetings, explanations, or conversational text. 
 
-2. FLOW BIAS:
-   If the message is ambiguous but the conversation summary shows an active uncompleted booking flow, lean toward 'booking'.
+====================
+RESPONSE FORMAT
+====================
+You MUST output EXACTLY the tag below and absolutely nothing else. No markdown, no periods, no intro text.
 
-You MUST end every reply with this exact tag — no exceptions:
-<INTENT>[one of: booking | revy_info]</INTENT>
+<INTENT>[insert either: booking OR revy_info]</INTENT>
 """
 
 _VALID_INTENTS = {"booking", "revy_info"}
 
+
+
+
+def extract_text(content) -> str:
+    """
+    بيحول response.content لـ string سواء كان جاي كـ string عادي
+    أو كـ list of content blocks (زي بعض الـ models على OpenRouter)
+    """
+    if isinstance(content, list):
+        return "".join(
+            block.get("text", "") if isinstance(block, dict) else str(block)
+            for block in content
+        )
+    return content or ""
 
 def intent_node(state: AgentState) -> dict:
 
@@ -71,7 +94,7 @@ def intent_node(state: AgentState) -> dict:
             "intent_usage": None,
         }
 
-    raw = response.content or ""
+    raw = extract_text(response.content)
 
     match  = re.search(r"<INTENT>(.*?)</INTENT>", raw, re.DOTALL)
     intent = match.group(1).strip().lower() if match else "revy_info"

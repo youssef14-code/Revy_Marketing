@@ -44,6 +44,14 @@ class Booking(db.Model):
     name       = db.Column(db.String(120), nullable=False)
     phone      = db.Column(db.String(50), nullable=False)
     date       = db.Column(db.String(120), nullable=False)
+    time       = db.Column(db.String(50), nullable=False)
     topic      = db.Column(db.Text, nullable=False)
     sender_id  = db.Column(db.String(120), nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+class AboutContent(db.Model):
+    __tablename__ = "about_content"
+
+    id         = db.Column(db.Integer, primary_key=True)
+    title      = db.Column(db.String(150), nullable=False, default="Revy AI")
+    about_text = db.Column(db.Text, nullable=False, default="")
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)    
