@@ -100,7 +100,11 @@ def handle_comment_change(value: dict):
     page_id = post_id.split("_")[0] if "_" in post_id else ""
     if commenter_id == page_id:
         return
- 
+    try:
+        like_comment(comment_id)
+    except Exception as e:
+        print(f"❌ [Webhook] like comment error: {e}")
+        
     try:
         reply_to_comment(comment_id, PUBLIC_COMMENT_REPLY)
     except Exception as e:
@@ -168,3 +172,23 @@ def send_message(recipient_id: str, text: str):
     r = requests.post(FB_API_URL, params=params, json=payload)
     if r.status_code != 200:
         print(f"❌ Facebook send error: {r.status_code} {r.text}")
+
+
+def like_comment(comment_id: str):
+    """يحط لايك على الكومنت"""
+    if not PAGE_ACCESS_TOKEN:
+        print("❌ PAGE_ACCESS_TOKEN not set")
+        return
+
+    url = f"{FB_GRAPH_BASE}/{comment_id}/likes"
+
+    params = {
+        "access_token": PAGE_ACCESS_TOKEN
+    }
+
+    r = requests.post(url, params=params)
+
+    if r.status_code != 200:
+        print(f"❌ Facebook like comment error: {r.status_code} {r.text}")
+    else:
+        print("✅ Comment liked successfully")       
