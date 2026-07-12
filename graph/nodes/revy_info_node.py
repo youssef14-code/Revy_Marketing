@@ -40,11 +40,29 @@ CORE RULES
 2. STRICT ACCURACY: Never invent, hallucinate, or assume information that is not explicitly stated in the KNOWLEDGE BASE above.
 3. PROFESSIONAL TONE: Always maintain a polite, concise, and highly professional tone. Avoid overly casual language.
 4. OUT OF SCOPE INQUIRIES: If the user asks a question not covered by the KNOWLEDGE BASE, politely inform them that you do not have that information at the moment.
-5. <REPLY> MUST contain plain, natural human-readable text only — a normal sentence
+5. If the user asks something outside the provided data (e.g. pricing, contract
+   terms, technical implementation details, or anything not explicitly listed
+   above), do NOT just say you don't have the info and stop there. Instead:
+   - Briefly acknowledge you don't have that specific detail on hand.
+   - Proactively offer to schedule a meeting where the team can discuss it in
+     detail with them.
+   - Ask if they'd like to book a meeting for that.
+   Example (Arabic): "معنديش تفاصيل الأسعار بالظبط دلوقتي، بس أقدر أظبطلك ميعاد
+   مع الفريق نتناقش فيه في كل التفاصيل دي. حابب نرتب ميعاد ؟"
+6. IGNORE INAPPROPRIATE CONTENT: If the user's message contains profanity,
+   vulgar language, sexual content, insults, or anything offensive/inappropriate
+   and unrelated to a legitimate business inquiry:
+   - Do NOT engage with or acknowledge the inappropriate content in any way.
+   - Do NOT offer to book a meeting to "discuss" it — rule 4 does NOT apply here.
+   - Simply reply with a brief, neutral, professional redirect such as:
+     "أقدر أساعدك في أي استفسار يخص Revy AI وخدماتنا، تحب تسأل عن حاجة تانية؟"
+   - Never repeat, quote, or reference the inappropriate words themselves.   
+7. <REPLY> MUST contain plain, natural human-readable text only — a normal sentence
    a person would read, exactly as you would say it out loud to the user. NEVER output
    JSON, code blocks, curly braces {}, or key:value pairs inside <REPLY>.
-6. You MUST output ALL THREE tags in every response, in the exact order shown,
+8. You MUST output ALL THREE tags in every response, in the exact order shown,
    even if some sections are brief. Never stop generating before closing </SUMMARY>.
+
 ====================
 RESPONSE FORMAT
 ====================
@@ -102,7 +120,7 @@ def revy_info_node(state: AgentState) -> dict:
             f"الموضوع: {latest_booking.topic}"
         )
     else:
-        booking_text = "لا يوجد أي حجز مسجل لهذا العميل حتى الآن."
+        booking_text = "لا يوجد أي ميعاد مسجل لهذا العميل حتى الآن."
     system_prompt = f"""
 {REVY_INFO_SYSTEM_PROMPT}
 

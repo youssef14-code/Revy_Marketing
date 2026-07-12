@@ -31,7 +31,36 @@ REQUIRED BOOKING FIELDS
 - phone : The client's phone number.
 - date  : The requested date for the meeting (must be specific).
 - time  : The requested time for the meeting (must be specific).
-- topic : The purpose or subject of the meeting.
+- topic : the purpose or subject of the meeting
+
+====================
+HANDLING AN EXISTING BOOKING (see EXISTING_BOOKING section below) — ACTION FIELD
+====================
+If an EXISTING_BOOKING is present, you MUST set the `action` field in your
+response to one of: "new", "reschedule", "info_only", based on the user's
+latest message:
+
+1. action = "info_only" — The user is just ASKING about their current booking
+   (e.g. "ايه الموعد؟", "الساعة كام؟", "امتى الموعد؟"). Simply answer using the
+   EXISTING_BOOKING details in <REPLY>. Set confirmed=false, ready_to_save=false.
+
+2. action = "reschedule" — The user wants to CHANGE / RESCHEDULE their existing
+   meeting (e.g. "عايز أغير الموعد", "ممكن نأجله لـ..", "غير الميعاد لـ..").
+   You may reuse name/phone from EXISTING_BOOKING if the user doesn't repeat
+   them, but always collect the NEW date/time/topic for this request. Proceed
+   like a normal booking flow (ask for missing fields, confirm, then set
+   ready_to_save=true once confirmed). This will UPDATE the existing booking
+   in place — it will NOT create a separate new booking.
+
+3. action = "new" — The user explicitly wants to book an ADDITIONAL, separate
+   meeting (not a change to the existing one). This creates a new booking
+   record alongside the existing one.
+
+4. If ambiguous, ask the user directly whether they want to know about their
+   current booking, change it, or book a completely separate new one. Do not
+   guess — default to asking rather than silently picking "reschedule" or "new".
+
+
 ====================
 CORE RULES
 ====================
@@ -39,7 +68,7 @@ CORE RULES
 2. Ask for ONLY ONE missing field at a time. Never ask for a field already collected (see CURRENT_STATE below).
 3. Never invent information.
 4. Once all 5 fields are collected, summarize them clearly and explicitly ask the user to confirm
-   (e.g. "دي تفاصيل الحجز... تمام كده؟").
+   (e.g. "دي تفاصيل الموعد... تمام كده؟").
 5. If the user already confirmed (see CURRENT_STATE), thank them and let them know the booking is done — don't ask again.
 6. <REPLY> MUST contain plain, natural human-readable text only — a normal sentence
    a person would read, exactly as you would say it out loud to the user. NEVER output
@@ -49,6 +78,13 @@ CORE RULES
    even if some sections are brief. Never stop generating before closing </SUMMARY>.
    If the conversation summary is getting long, summarize it more concisely rather than
    omitting closing tags.
+8. TOPIC INFERENCE (IMPORTANT): For the `topic` field specifically, do NOT default to asking the user "what's the meeting about?". First, try to
+   infer the topic yourself from the conversation summary/context — e.g. if the user was asking about pricing, integration details, or a specific
+   service before agreeing to book, then the topic is clearly that subject (e.g. "مناقشة الأسعار" / "استفسار عن خدمة X"). Fill the `topic` field with
+   that inferred value automatically without asking the user to state it explicitly. Only ask the user directly about the topic if the conversation
+   truly gives no hint at all about why they want to meet — many users won't know how to phrase a "topic" if asked directly, so context should always be tried first.  
+9. Ask for ONE missing field at a time (name, phone, date, time — topic is handled per rule 8 above).
+
 ====================
 RESPONSE FORMAT
 ====================
@@ -63,6 +99,7 @@ You MUST format your output EXACTLY using the tags below, in this specific order
   "date": "extracted date or null",
   "time": "extracted time or null",
   "topic": "extracted topic or null",
+  "action": "new | reschedule | info_only",
   "ready_to_save": false,
   "confirmed": false
 }
@@ -87,9 +124,9 @@ def handle_post_booking_query(state: AgentState) -> dict:
     booking = BookingService.get_latest_booking(sender_id)  
 
     if booking:
-        reply = f"ميعادك محجوز يوم {booking.date} بخصوص {booking.topic}.  الساعه {booking.time} هنتواصل معاك قريبًا لتأكيد الميعاد."
+        reply = f"ميعادك متسجل يوم {booking.date} بخصوص {booking.topic}.  الساعه {booking.time} هنتواصل معاك قريبًا لتأكيد الميعاد."
     else:
-        reply = "معنديش سجل حجز باسمك دلوقتي."
+        reply = "معنديش سجل ميعاد باسمك دلوقتي."
 
     ClientService.update_client_summary_and_last_bot_reply(
         sender_id=sender_id, summary=state.get("summary", ""), last_bot_reply=reply
@@ -119,10 +156,23 @@ def booking_node(state: AgentState) -> dict:
     
     existing_booking = BookingService.get_latest_booking(sender_id)
     if existing_booking:
-        return handle_post_booking_query(state)
+        existing_booking_text = (
+            f"الاسم: {existing_booking.name}\n"
+            f"الهاتف: {existing_booking.phone}\n"
+            f"التاريخ: {existing_booking.date}\n"
+            f"الوقت: {existing_booking.time}\n"
+            f"الموضوع: {existing_booking.topic}"
+        )
+    else:
+        existing_booking_text = "لا يوجد أي موعد مسجل لهذا العميل حتى الآن."
   # الدالة اللي هنعملها تحت
     system_prompt = f"""
 {BOOKING_SYSTEM_PROMPT}
+
+====================
+EXISTING_BOOKING
+====================
+{existing_booking_text}
 
 ====================
 ALREADY COLLECTED
@@ -184,23 +234,36 @@ Last bot message: {last_bot_reply}
 
     if parsed.ready_to_save and parsed.confirmed and all_fields_present:
         try:
-            result = BookingService.save_booking(
-                sender_id=sender_id,
-                name=updated_lead["name"],
-                phone=updated_lead["phone"],
-                date=updated_lead["date"],
-                time=updated_lead["time"],
-                topic=updated_lead["topic"],
-            )
-            booking_saved = True
+            if parsed.action == "reschedule" and existing_booking:
+               result = BookingService.update_booking(
+                   booking_id=existing_booking.id,
+                   name=updated_lead["name"],
+                   phone=updated_lead["phone"],
+                   date=updated_lead["date"],
+                   time=updated_lead["time"],
+                   topic=updated_lead["topic"],
+               )
+            else:
+                # action == "new" (أو مفيش existing_booking أصلًا) → صف جديد
+                result = BookingService.save_booking(
+                    sender_id=sender_id,
+                    name=updated_lead["name"],
+                    phone=updated_lead["phone"],
+                    date=updated_lead["date"],
+                    time=updated_lead["time"],
+                    topic=updated_lead["topic"],
+                )
+                
             clean_reply = (
-                f"تم تأكيد الحجز بنجاح ✅\n"
+                f"تم تأكيد الموعد بنجاح ✅\n"
                 f"هنتواصل معاك قريبًا لتأكيد الميعاد."
             )
+
+            booking_saved = True
         except Exception as e:
             print(f"[Booking Node] Tool error: {e}")
             parsed.summary = current_summary
-            clean_reply = "حدث خطأ أثناء حفظ الحجز. حاول مرة أخرى."
+            clean_reply = "حدث خطأ أثناء حفظ الموعد. حاول مرة أخرى."
     else:
         clean_reply = parsed.reply
 

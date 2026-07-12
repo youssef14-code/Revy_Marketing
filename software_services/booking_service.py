@@ -39,7 +39,30 @@ class BookingService:
         .order_by(Booking.created_at.desc())
         .first()
     )    
+    @staticmethod
+    def update_booking(booking_id, name, phone, date, time, topic) -> BookingSaveResult:
+        """
+        Update an existing booking row in place (used for reschedules),
+        instead of creating a new row. Raises on failure.
+        """
+        try:
+            booking = Booking.query.get(booking_id)
+            if not booking:
+                raise ValueError(f"Booking with id {booking_id} not found")
+ 
+            booking.name  = name
+            booking.phone = phone
+            booking.date  = date
+            booking.time  = time
+            booking.topic = topic
+ 
+            db.session.commit()
+            return BookingSaveResult(booking_id=booking.id)
+        except Exception:
+            db.session.rollback()
+            raise
 
+        
     @staticmethod
     def get_all_bookings():
      return Booking.query.order_by(Booking.created_at.desc()).all()
