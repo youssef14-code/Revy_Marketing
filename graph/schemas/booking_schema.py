@@ -2,7 +2,7 @@
 graph/schemas/booking_schema.py
 """
 
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -20,3 +20,11 @@ class BookingResponse(BaseModel):
     lead:           BookingLead = Field(..., description="Data collected so far")
     confirmed:      bool        = Field(False, description="True if the client explicitly confirms the booking")
     ready_to_save:  bool        = Field(False, description="True, all required fields are complete.")
+    action: Literal["new", "reschedule", "info_only"] = Field(
+        "new",
+        description=(
+            "new: A client booking a meeting for the first time or a separate additional booking. "
+            "reschedule: A client with an existing booking who wants to change it (date/time/topic). "
+            "info_only: A client simply asking about their existing booking without any intention of making a change."
+        ),
+    )
