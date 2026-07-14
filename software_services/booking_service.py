@@ -10,7 +10,7 @@ class BookingSaveResult(BaseModel):
 class BookingService:
 
     @staticmethod
-    def save_booking(sender_id, name, phone, date, time, topic) -> BookingSaveResult:
+    def save_booking(sender_id, name, phone, topic) -> BookingSaveResult:
         """
         Save a confirmed meeting booking to the database.
         Raises on failure — the caller (tool/node) is responsible for catching it.
@@ -20,8 +20,6 @@ class BookingService:
                 sender_id=sender_id,
                 name=name,
                 phone=phone,
-                date=date,
-                time=time,
                 topic=topic,
             )
             db.session.add(booking)
@@ -40,7 +38,7 @@ class BookingService:
         .first()
     )    
     @staticmethod
-    def update_booking(booking_id, name, phone, date, time, topic) -> BookingSaveResult:
+    def update_booking(booking_id, name, phone, topic) -> BookingSaveResult:
         """
         Update an existing booking row in place (used for reschedules),
         instead of creating a new row. Raises on failure.
@@ -52,8 +50,6 @@ class BookingService:
  
             booking.name  = name
             booking.phone = phone
-            booking.date  = date
-            booking.time  = time
             booking.topic = topic
  
             db.session.commit()
