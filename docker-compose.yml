@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  flask_app:
+    build: .
+    container_name: medical_flask_app
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "1519:1519"
+    volumes:
+      - .:/app
+      - ./instance:/app/instance
+    environment:
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - WAHA_API_URL=http://waha_1:3000
+      - WAHA_API_KEY=key123
+      - WAHA_SESSION=default
+    depends_on:
+      - waha_1
+    networks:
+      - medical_network
+
+  waha_1:
+    image: devlikeapro/waha
+    container_name: waha_container_1
+    restart: always
+    shm_size: '2gb'
+    ports:
+      - "3001:3000"
+    environment:
+      - WAHA_DASHBOARD_USERNAME=admin
+      - WAHA_DASHBOARD_PASSWORD=admin123
+      - WAHA_API_KEY=key123
+      - WH_URL=http://flask_app:1519/waha_webhook
+      - WH_EVENTS=message.upsert,message.any
+      - WAHA_SESSION_STORE=FILE
+      - WAHA_SESSIONS_DIR=/app/.sessions
+      - WHATSAPP_DEFAULT_ENGINE=WEBJS
+      - PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu,--no-zygote,--disable-extensions
+      - WAHA_SESSION_CONFIG_IGNORE_STATUS=true
+      - WAHA_SESSION_CONFIG_IGNORE_BROADCAST=true
+    volumes:
+      - ./waha_1_sessions:/app/.sessions
+    networks:
+      - medical_network
+
+networks:
+  medical_network:
+    driver: bridge
