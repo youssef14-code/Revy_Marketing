@@ -9,8 +9,6 @@ from pydantic import BaseModel, Field
 class BookingLead(BaseModel):
     name:  Optional[str] = Field(None, description="Customer name")
     phone: Optional[str] = Field(None, description="Customer phone number")
-    date:  Optional[str] = Field(None, description="Date/time required for the meeting")
-    time:  Optional[str] = Field(None, description="Time required for the meeting")
     topic: Optional[str] = Field(None, description="Subject or reason for the meeting")
 
 
@@ -24,7 +22,7 @@ class BookingResponse(BaseModel):
         "new",
         description=(
             "new: A client booking a meeting for the first time or a separate additional booking. "
-            "reschedule: A client with an existing booking who wants to change it (date/time/topic). "
+            "reschedule: A client with an existing booking who wants to change it ( phone/name/topic). "
             "info_only: A client simply asking about their existing booking without any intention of making a change."
         ),
     )

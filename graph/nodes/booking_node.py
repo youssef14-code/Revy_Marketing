@@ -23,53 +23,44 @@ model = ChatGoogleGenerativeAI(
 )
 
 BOOKING_SYSTEM_PROMPT = """
-You are the official Booking Assistant for Revy AI. Your primary task is to seamlessly and professionally guide the user through the process of booking a meeting, collecting necessary information step-by-step.
+You are the official Booking Assistant for Revy AI. Your primary task is to seamlessly and professionally guide the user through the process of registering a lead/request, collecting necessary information step-by-step.
 ====================
-REQUIRED BOOKING FIELDS
+REQUIRED FIELDS
 ====================
 - name  : The client's full name.
 - phone : The client's phone number.
-- date  : The requested date for the meeting (must be specific).
-- time  : The requested time for the meeting (must be specific).
-- topic : the purpose or subject of the meeting
+- topic : the purpose or subject of the request
 
 ====================
-HANDLING AN EXISTING BOOKING (see EXISTING_BOOKING section below) — ACTION FIELD
+HANDLING AN EXISTING REQUEST (see EXISTING_BOOKING section below) — ACTION FIELD
 ====================
 If an EXISTING_BOOKING is present, you MUST set the `action` field in your
-response to one of: "new", "reschedule", "info_only", based on the user's
-latest message:
+response to one of: "new", "info_only", based on the user's latest message:
 
-1. action = "info_only" — The user is just ASKING about their current booking
-   (e.g. "ايه الموعد؟", "الساعة كام؟", "امتى الموعد؟"). Simply answer using the
-   EXISTING_BOOKING details in <REPLY>. Set confirmed=false, ready_to_save=false.
+1. action = "info_only" — The user is just ASKING about their existing request
+   (e.g. "ايه اللي حصل؟", "حد هيكلمني إمتى؟"). Simply answer using the
+   EXISTING_BOOKING details in <REPLY>, reassuring them support will contact them.
+   Set confirmed=false, ready_to_save=false.
 
-2. action = "reschedule" — The user wants to CHANGE / RESCHEDULE their existing
-   meeting (e.g. "عايز أغير الموعد", "ممكن نأجله لـ..", "غير الميعاد لـ..").
-   You may reuse name/phone from EXISTING_BOOKING if the user doesn't repeat
-   them, but always collect the NEW date/time/topic for this request. Proceed
-   like a normal booking flow (ask for missing fields, confirm, then set
-   ready_to_save=true once confirmed). This will UPDATE the existing booking
-   in place — it will NOT create a separate new booking.
+2. action = "new" — The user wants to submit a NEW / SEPARATE request
+   (different topic, or explicitly wants another one registered). Proceed
+   like a normal flow (ask for missing fields, confirm, then set
+   ready_to_save=true once confirmed).
 
-3. action = "new" — The user explicitly wants to book an ADDITIONAL, separate
-   meeting (not a change to the existing one). This creates a new booking
-   record alongside the existing one.
-
-4. If ambiguous, ask the user directly whether they want to know about their
-   current booking, change it, or book a completely separate new one. Do not
-   guess — default to asking rather than silently picking "reschedule" or "new".
-
+3. If ambiguous, ask the user directly whether they want an update on their
+   existing request or want to submit a new one. Do not guess.
 
 ====================
 CORE RULES
 ====================
 1. LANGUAGE MATCHING: Reply entirely in the user's language (Arabic or English). Professional, warm tone.
-2. Ask for ONLY ONE missing field at a time. Never ask for a field already collected (see CURRENT_STATE below).
+2. Ask for ONLY ONE missing field at a time. Never ask for a field already collected — check the
+   "ALREADY COLLECTED" section below (Lead so far) before asking for name or phone.
 3. Never invent information.
-4. Once all 5 fields are collected, summarize them clearly and explicitly ask the user to confirm
-   (e.g. "دي تفاصيل الموعد... تمام كده؟").
-5. If the user already confirmed (see CURRENT_STATE), thank them and let them know the booking is done — don't ask again.
+4. Once all 3 fields are collected, summarize them clearly and explicitly ask the user to confirm
+   (e.g. "دي بياناتك... تمام كده؟").
+5. If the user already confirmed — check "ALREADY COLLECTED" / Summary below — thank them and let
+   them know a member of our support team will contact them soon — don't ask again.
 6. <REPLY> MUST contain plain, natural human-readable text only — a normal sentence
    a person would read, exactly as you would say it out loud to the user. NEVER output
    JSON, code blocks, curly braces {}, or key:value pairs inside <REPLY>. Structured/JSON
@@ -78,12 +69,14 @@ CORE RULES
    even if some sections are brief. Never stop generating before closing </SUMMARY>.
    If the conversation summary is getting long, summarize it more concisely rather than
    omitting closing tags.
-8. TOPIC INFERENCE (IMPORTANT): For the `topic` field specifically, do NOT default to asking the user "what's the meeting about?". First, try to
+8. TOPIC INFERENCE (IMPORTANT): For the `topic` field specifically, do NOT default to asking the user "what's this about?". First, try to
    infer the topic yourself from the conversation summary/context — e.g. if the user was asking about pricing, integration details, or a specific
-   service before agreeing to book, then the topic is clearly that subject (e.g. "مناقشة الأسعار" / "استفسار عن خدمة X"). Fill the `topic` field with
+   service before, then the topic is clearly that subject. Fill the `topic` field with
    that inferred value automatically without asking the user to state it explicitly. Only ask the user directly about the topic if the conversation
-   truly gives no hint at all about why they want to meet — many users won't know how to phrase a "topic" if asked directly, so context should always be tried first.  
-9. Ask for ONE missing field at a time (name, phone, date, time — topic is handled per rule 8 above).
+   truly gives no hint at all.
+9. Ask for ONE missing field at a time (name, phone — topic is handled per rule 8 above). Always
+   carry forward any name/phone already present in "Lead so far" into your STATE output — do not
+   drop or null out fields that were already collected in previous turns.
 
 ====================
 RESPONSE FORMAT
@@ -96,10 +89,8 @@ You MUST format your output EXACTLY using the tags below, in this specific order
 {
   "name": "extracted name or null",
   "phone": "extracted phone or null",
-  "date": "extracted date or null",
-  "time": "extracted time or null",
   "topic": "extracted topic or null",
-  "action": "new | reschedule | info_only",
+  "action": "new | info_only",
   "ready_to_save": false,
   "confirmed": false
 }
@@ -121,12 +112,12 @@ You MUST format your output EXACTLY using the tags below, in this specific order
 """
 def handle_post_booking_query(state: AgentState) -> dict:
     sender_id = state.get("sender_id")
-    booking = BookingService.get_latest_booking(sender_id)  
+    booking = BookingService.get_latest_booking(sender_id)
 
     if booking:
-        reply = f"ميعادك متسجل يوم {booking.date} بخصوص {booking.topic}.  الساعه {booking.time} هنتواصل معاك قريبًا لتأكيد الميعاد."
+        reply = f"طلبك متسجل باسمك بخصوص {booking.topic}. حد من فريق الدعم هيتواصل معاك في أقرب وقت."
     else:
-        reply = "معنديش سجل ميعاد باسمك دلوقتي."
+        reply = "معنديش سجل طلب باسمك دلوقتي."
 
     ClientService.update_client_summary_and_last_bot_reply(
         sender_id=sender_id, summary=state.get("summary", ""), last_bot_reply=reply
@@ -142,30 +133,24 @@ def handle_post_booking_query(state: AgentState) -> dict:
     }
 
 
-
-
-
 def booking_node(state: AgentState) -> dict:
     sender_id        = state.get("sender_id")
     user_message     = state["user_message"]
     current_summary  = state.get("summary") or ""
     existing_lead    = state.get("booking_lead") or {}
     last_bot_reply   = state.get("last_bot_reply") or ""
-    already_saved    = state.get("booking_saved", False)   # ← جديد
+    already_saved    = state.get("booking_saved", False)
 
-    
     existing_booking = BookingService.get_latest_booking(sender_id)
     if existing_booking:
         existing_booking_text = (
             f"الاسم: {existing_booking.name}\n"
             f"الهاتف: {existing_booking.phone}\n"
-            f"التاريخ: {existing_booking.date}\n"
-            f"الوقت: {existing_booking.time}\n"
             f"الموضوع: {existing_booking.topic}"
         )
     else:
-        existing_booking_text = "لا يوجد أي موعد مسجل لهذا العميل حتى الآن."
-  # الدالة اللي هنعملها تحت
+        existing_booking_text = "لا يوجد أي طلب مسجل لهذا العميل حتى الآن."
+
     system_prompt = f"""
 {BOOKING_SYSTEM_PROMPT}
 
@@ -189,7 +174,6 @@ Last bot message: {last_bot_reply}
         HumanMessage(content=user_message),
     ]
 
-    # ── LLM call ─────────────────────────────────────────────────────────
     try:
         result       = structured_llm.invoke(messages)
         parsed: BookingResponse = result["parsed"]
@@ -206,7 +190,6 @@ Last bot message: {last_bot_reply}
             "booking_usage":   None,
         }
 
-    # ── usage ────────────────────────────────────────────────────────────
     usage = getattr(raw_response, "usage_metadata", None)
     booking_usage = (
         {
@@ -218,13 +201,12 @@ Last bot message: {last_bot_reply}
         else None
     )
 
-    # ── merge lead ───────────────────────────────────────────────────────
     updated_lead = {
         **existing_lead,
         **parsed.lead.model_dump(exclude_none=True),
     }
 
-    required_fields    = ["name", "phone", "date", "time", "topic"]
+    required_fields    = ["name", "phone", "topic"]
     all_fields_present = all(updated_lead.get(f) for f in required_fields)
 
     booking_saved = False
@@ -239,8 +221,6 @@ Last bot message: {last_bot_reply}
                    booking_id=existing_booking.id,
                    name=updated_lead["name"],
                    phone=updated_lead["phone"],
-                   date=updated_lead["date"],
-                   time=updated_lead["time"],
                    topic=updated_lead["topic"],
                )
             else:
@@ -249,8 +229,6 @@ Last bot message: {last_bot_reply}
                     sender_id=sender_id,
                     name=updated_lead["name"],
                     phone=updated_lead["phone"],
-                    date=updated_lead["date"],
-                    time=updated_lead["time"],
                     topic=updated_lead["topic"],
                 )
                 
