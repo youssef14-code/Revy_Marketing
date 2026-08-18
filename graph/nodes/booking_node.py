@@ -90,6 +90,7 @@ You MUST format your output EXACTLY using the tags below, in this specific order
   "name": "extracted name or null",
   "phone": "extracted phone or null",
   "topic": "extracted topic or null",
+  "emails": "extraced emails or null",
   "action": "new | info_only",
   "ready_to_save": false,
   "confirmed": false
@@ -136,6 +137,7 @@ def handle_post_booking_query(state: AgentState) -> dict:
 def booking_node(state: AgentState) -> dict:
     sender_id        = state.get("sender_id")
     user_message     = state["user_message"]
+    emails           = state["emails"]
     current_summary  = state.get("summary") or ""
     existing_lead    = state.get("booking_lead") or {}
     last_bot_reply   = state.get("last_bot_reply") or ""
